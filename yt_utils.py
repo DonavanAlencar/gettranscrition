@@ -70,41 +70,58 @@ def extract_video_id(url_or_id: str) -> str:
 def try_fetch_youtube_captions(
     video_id: str,
     languages: Iterable[str],
-) -> Optional[List[dict]]:
+) -> Optional[List[dict | object]]:
     """Tenta obter legendas oficiais do YouTube com base na lista de idiomas."""
     if YouTubeTranscriptApi is None:
         raise ImportError(
             "youtube-transcript-api não está instalado. Instale as dependências listadas em requirements.txt."
         )
 
+    ordered_langs = [lang.strip() for lang in languages if lang.strip()]
+    if not ordered_langs:
+        ordered_langs = ["pt", "en"]
+
+    # Cria instância da API
+    yt_api = YouTubeTranscriptApi()
+
     try:
-        transcript = YouTubeTranscriptApi.list_transcripts(video_id)
+        # Tenta buscar diretamente com fetch (método mais simples)
+        try:
+            logger.info("Tentando obter legendas com idiomas: %s", ordered_langs)
+            fetched = yt_api.fetch(video_id, languages=ordered_langs)
+            # Converte para lista se necessário
+            return list(fetched) if fetched else None
+        except NoTranscriptFound:  # type: ignore[arg-type]
+            logger.info("Legendas não encontradas com fetch direto, tentando list()...")
+            # Se fetch falhar, tenta usar list() para mais controle
+            transcript_list = yt_api.list(video_id)
+            
+            # Tenta encontrar transcrições manuais primeiro
+            for lang in ordered_langs:
+                try:
+                    logger.info("Tentando obter legendas em %s", lang)
+                    transcript = transcript_list.find_transcript([lang])
+                    fetched = transcript.fetch()
+                    return list(fetched) if fetched else None
+                except NoTranscriptFound:  # type: ignore[arg-type]
+                    logger.info("Legenda oficial não encontrada em %s", lang)
+                    continue
+            
+            # Tenta legendas geradas automaticamente
+            try:
+                logger.info("Tentando legenda automática")
+                auto_transcript = transcript_list.find_generated_transcript(ordered_langs)
+                fetched = auto_transcript.fetch()
+                return list(fetched) if fetched else None
+            except NoTranscriptFound:  # type: ignore[arg-type]
+                logger.info("Nenhuma legenda oficial encontrada.")
+                return None
     except TranscriptsDisabled:  # type: ignore[arg-type]
         logger.info("Transcrições desativadas para o vídeo %s", video_id)
         return None
     except VideoUnavailable:  # type: ignore[arg-type]
         logger.error("Vídeo indisponível ou privado: %s", video_id)
         raise
-
-    ordered_langs = [lang.strip() for lang in languages if lang.strip()]
-    if not ordered_langs:
-        ordered_langs = ["pt", "en"]
-
-    for lang in ordered_langs:
-        try:
-            logger.info("Tentando obter legendas em %s", lang)
-            fetched = transcript.find_transcript([lang]).fetch()
-            return fetched
-        except NoTranscriptFound:  # type: ignore[arg-type]
-            logger.info("Legenda oficial não encontrada em %s", lang)
-            continue
-    try:
-        logger.info("Tentando legenda automática")
-        auto = transcript.find_generated_transcript(ordered_langs)
-        return auto.fetch()
-    except NoTranscriptFound:  # type: ignore[arg-type]
-        logger.info("Nenhuma legenda oficial encontrada.")
-        return None
 
 
 def _progress_hook_factory(

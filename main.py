@@ -66,14 +66,22 @@ def make_output_paths(
     }
 
 
-def list_to_segments(data: list[dict]) -> list[tuple[float, float, str]]:
+def list_to_segments(data: list[dict | object]) -> list[tuple[float, float, str]]:
     """Converte dados de legendas do YouTube para segmentos."""
     segments: list[tuple[float, float, str]] = []
     for item in data:
-        start = float(item.get("start", 0.0))
-        duration = float(item.get("duration", 0.0))
+        # Suporta tanto dicionários quanto objetos com atributos
+        if isinstance(item, dict):
+            start = float(item.get("start", 0.0))
+            duration = float(item.get("duration", 0.0))
+            text = str(item.get("text", "")).replace("\n", " ")
+        else:
+            # Objeto com atributos (FetchedTranscriptSnippet)
+            start = float(getattr(item, "start", 0.0))
+            duration = float(getattr(item, "duration", 0.0))
+            text = str(getattr(item, "text", "")).replace("\n", " ")
+        
         end = start + max(duration, 0.01)
-        text = str(item.get("text", "")).replace("\n", " ")
         segments.append((start, end, text))
     return segments
 

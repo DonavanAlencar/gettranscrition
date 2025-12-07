@@ -1,14 +1,88 @@
+# Python
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
+*$py.class
+*.so
+.Python
 *.pyd
-*.spec
+*.pyo
+
+# Ambiente Virtual
+.venv/
+venv/
+ENV/
+env/
+
+# Arquivos de Build e Distribuição
 build/
 dist/
-.venv/
-.env
+*.egg-info/
+*.egg
+*.exe
+
+# Arquivos de Saída da Aplicação
+saidas/
+outputs/
+# Nota: Arquivos .txt e .srt gerados pela aplicação ficam em saidas/
+# Se houver outros arquivos .txt/.srt importantes, adicione exceções acima
+
+# Arquivos de Áudio e Vídeo Temporários
+*.m4a
+*.mp3
+*.wav
+*.mp4
+*.webm
+*.mkv
+*.avi
+*.flv
+
+# Arquivos de Log
 *.log
+logs/
+
+# Arquivos de Cache
 .cache/
+.mypy_cache/
+.hypothesis/
+*.cache
+
+# Arquivos de Sistema
 .DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# IDEs e Editores
 .vscode/
 .idea/
+*.sublime-project
+*.sublime-workspace
+.project
+.pydevproject
+
+# Arquivos de Configuração Local
+.env
+.env.local
+config.local.py
+
+# Modelos do Whisper (se baixados localmente)
+models/
+*.bin
+*.onnx
+
+# Arquivos Temporários do yt-dlp
+*.part
+*.ytdl
+
+# Arquivos de Teste
+.coverage
+htmlcov/
+.tox/
+.pytest_cache/
+test-results/
+
+# Arquivos do PyInstaller
+*.manifest
+*.spec
